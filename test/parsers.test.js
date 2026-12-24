@@ -62,6 +62,16 @@ ok('sha256d args differ per vendor build', () => {
   assert(amd.includes('stratum+tcp://veil.yadaminers.pl:3333'));
 });
 
+ok('pool presets are complete and every algo has one', () => {
+  const { pools } = require('../src/pools.json');
+  for (const algo of ['randomx', 'progpow', 'sha256d']) assert(pools.some((p) => p.algo === algo));
+  for (const p of pools) {
+    assert(p.name && p.host && Number.isInteger(p.port) && p.web.startsWith('https://'));
+    assert(p.addressTypes.includes('basecoin'));
+    assert(!/fastpool/i.test(p.name + p.host), 'FastPool shut down in December 2026');
+  }
+});
+
 ok('xmrig accepted share line', () => {
   assert.deepStrictEqual(
     parsers.randomx && shareParsers.randomx('[2026-08-24 06:00:00]  cpu      accepted (12/1) diff 65537 (2 ms)'),

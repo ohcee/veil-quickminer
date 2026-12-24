@@ -1,6 +1,6 @@
 {
-  "updated": "2026-08-24",
-  "note": "endpoints verified against mining.veil-info.org. addressTypes says which payout address kinds each pool accepts: yadaminers takes basecoin or stealth, FastPool basecoin only.",
+  "updated": "2026-12-24",
+  "note": "endpoints verified against mining.veil-info.org. addressTypes says which payout address kinds each pool accepts: yadaminers takes basecoin or stealth, pool-pay and OreForge basecoin only.",
   "pools": [
     {
       "name": "yadaminers",
@@ -30,20 +30,20 @@
       "verified": true
     },
     {
-      "name": "FastPool, easy diff",
+      "name": "pool-pay",
       "algo": "randomx",
-      "host": "fastpool.xyz",
-      "port": 10281,
-      "web": "https://fastpool.xyz/veil-rx/",
+      "host": "veil.pool-pay.com",
+      "port": 4333,
+      "web": "https://veil.pool-pay.com/",
       "addressTypes": ["basecoin"],
       "verified": true
     },
     {
-      "name": "FastPool, high diff",
+      "name": "OreForge",
       "algo": "randomx",
-      "host": "fastpool.xyz",
-      "port": 10282,
-      "web": "https://fastpool.xyz/veil-rx/",
+      "host": "mine.oreforge.org",
+      "port": 3334,
+      "web": "https://veilrx.oreforge.org/",
       "addressTypes": ["basecoin"],
       "verified": true
     }

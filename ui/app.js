@@ -139,7 +139,8 @@ function selectedPool() {
 }
 
 // Whether the (already structurally valid) address suits the chosen mode and
-// pool. yadaminers takes basecoin or stealth; FastPool and solo need basecoin.
+// pool. yadaminers takes basecoin or stealth; pool-pay, OreForge and solo need
+// basecoin.
 function addressContext() {
   if (!state.addressValid) return { ok: false, msg: '', cls: '' };
   const typeLabel = state.addressType === 'stealth' ? 'stealth' : 'basecoin';

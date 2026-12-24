@@ -107,7 +107,7 @@ const HRP = {
 
 // Validates any Veil address and reports its type. Whether a given type is
 // acceptable for a pool or for solo is decided by the caller, not here:
-// yadaminers takes basecoin or stealth, FastPool and solo need basecoin.
+// yadaminers takes basecoin or stealth, pool-pay, OreForge and solo need basecoin.
 function validateVeilAddress(input) {
   const addr = String(input || '').trim();
   if (!addr) return { valid: false, reason: '' };

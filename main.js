@@ -136,7 +136,7 @@ async function smokeRun() {
         stealth && stealth.valid === true && stealth.type === 'stealth';
       detail = JSON.stringify({ good, bad, stealth });
 
-      // context gating: a stealth address suits yadaminers but not FastPool
+      // context gating: a stealth address suits yadaminers but not pool-pay
       // or solo. Drive the real DOM (randomx default pool is yadaminers).
       const readCtx = () =>
         win.webContents.executeJavaScript(
@@ -153,10 +153,10 @@ async function smokeRun() {
       );
       await new Promise((r) => setTimeout(r, 400));
       const ctxYada = await readCtx();
-      // FastPool easy diff is index 1 among the randomx pools
+      // pool-pay is index 1 among the randomx pools
       await setPool('1');
       await new Promise((r) => setTimeout(r, 200));
-      const ctxFast = await readCtx();
+      const ctxBasecoin = await readCtx();
       await win.webContents.executeJavaScript('document.getElementById("mode-solo").click();true');
       await new Promise((r) => setTimeout(r, 200));
       const ctxSolo = await readCtx();
@@ -167,9 +167,9 @@ async function smokeRun() {
       // but not a hard gate since the DOM dance is timing sensitive
       const ctxOk =
         ctxYada.disabled === false && /stealth/.test(ctxYada.msg) &&
-        ctxFast.disabled === true && /basecoin/.test(ctxFast.msg) &&
+        ctxBasecoin.disabled === true && /basecoin/.test(ctxBasecoin.msg) &&
         ctxSolo.disabled === true && /basecoin/.test(ctxSolo.msg);
-      detail = JSON.stringify({ good, bad, stealth, ctxOk, ctxYada, ctxFast, ctxSolo });
+      detail = JSON.stringify({ good, bad, stealth, ctxOk, ctxYada, ctxBasecoin, ctxSolo });
 
       // show the stealth address accepted for the default yadaminers pool
       const showAddr = process.env.QUICKMINER_SMOKE_LIVE ? goodAddr : stealthAddr;
