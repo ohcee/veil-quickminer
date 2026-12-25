@@ -52,8 +52,11 @@ const PARSERS = { randomx: parseXmrig, progpow: parseVeilminer, sha256d: parseCc
 // ---- share recognizers: cumulative {accepted, rejected} off a log line ----
 
 // xmrig: "cpu   accepted (12/1) diff 65537 (2 ms)"
+//        "cpu   rejected (12/2) diff 65537 "Low difficulty share" (90 ms)"
+// Both carry the running totals. Reading only the accepted ones hides a run of
+// rejects until the next good share lands.
 function sharesXmrig(line) {
-  const m = line.match(/\baccepted\s+\((\d+)\/(\d+)\)/);
+  const m = line.match(/\b(?:accepted|rejected)\s+\((\d+)\/(\d+)\)/);
   if (!m) return null;
   return { accepted: parseInt(m[1], 10), rejected: parseInt(m[2], 10) };
 }
@@ -76,6 +79,17 @@ function sharesCcminer(line) {
 }
 
 const SHARE_PARSERS = { randomx: sharesXmrig, progpow: sharesVeilminer, sha256d: sharesCcminer };
+
+// ---- pool bans --------------------------------------------------------------
+
+// A banned miner reconnects every few seconds and burns the cpu on shares the
+// pool refuses, so the run is paused and tried again after this long.
+const BAN_WAIT_MS = 10 * 60 * 1000;
+
+// xmrig: rejected (1962/2147) diff 25000 "Your IP is banned" (93 ms)
+function isBanLine(line) {
+  return /\bbanned\b/i.test(line);
+}
 
 // ---- turn a Linux "missing shared library" crash into an install hint ------
 
@@ -393,13 +407,52 @@ const state = {
   stopping: false,
   stopRequested: false,
   log: [],
+  logStream: null,
   blocks: 0,
+  shares: { accepted: 0, rejected: 0 },
+  banTimer: null,
+  banWaitMs: BAN_WAIT_MS,
   emit: () => {},
 };
 
-function pushLog(line) {
+// The solo proxy is handed the node url with the rpc login in it, and an error
+// from it can echo that url back. It must not end up in a file or on screen.
+function redact(line) {
+  return line.replace(/\/\/[^/\s@]*@/g, '//***@');
+}
+
+function pushLog(raw) {
+  const line = redact(raw);
   state.log.push(line);
   if (state.log.length > 300) state.log.shift();
+  if (state.logStream) state.logStream.write(line + '\n');
+}
+
+// logs/miner.log holds the current run and logs/miner.prev.log the one before,
+// so the start of a problem is still there hours later. A log that cannot be
+// written never gets in the way of mining.
+function openLog(baseDir, cfg) {
+  closeLog();
+  try {
+    const dir = path.join(baseDir, 'logs');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'miner.log');
+    if (fs.existsSync(file)) fs.renameSync(file, path.join(dir, 'miner.prev.log'));
+    const stream = fs.createWriteStream(file, { mode: 0o600 });
+    stream.on('error', () => {
+      if (state.logStream === stream) state.logStream = null;
+    });
+    state.logStream = stream;
+    const where = cfg.mode === 'solo' ? 'solo' : cfg.host + ':' + cfg.port;
+    pushLog('[quickminer] ' + new Date().toISOString() + ' ' + cfg.algo + ' ' + where + ' miner ' + manifest.miners[cfg.algo].tag);
+  } catch (err) {
+    state.logStream = null;
+  }
+}
+
+function closeLog() {
+  if (state.logStream) state.logStream.end();
+  state.logStream = null;
 }
 
 function lineReader(onLine) {
@@ -454,10 +507,13 @@ function spawnMiner(cfg, bin) {
   const parse = PARSERS[cfg.algo];
   const parseShares = SHARE_PARSERS[cfg.algo];
   let sawRate = false;
+  // the miner counts from zero again after a ban pause, the user should not
+  const before = { ...state.shares };
   const onData = lineReader((line) => {
     pushLog(line);
     emit({ type: 'log', src: 'miner', line });
-    const rate = parse(line);
+    if (cfg.mode !== 'solo' && isBanLine(line)) pauseForBan(cfg, bin, child);
+    const rate = child.pausedForBan ? null : parse(line);
     if (rate !== null) {
       if (!sawRate) {
         sawRate = true;
@@ -466,7 +522,10 @@ function spawnMiner(cfg, bin) {
       emit({ type: 'hashrate', hs: rate });
     }
     const sh = parseShares(line);
-    if (sh) emit({ type: 'share', accepted: sh.accepted, rejected: sh.rejected });
+    if (sh) {
+      state.shares = { accepted: before.accepted + sh.accepted, rejected: before.rejected + sh.rejected };
+      emit({ type: 'share', ...state.shares });
+    }
   });
   child.stdout.on('data', onData);
   child.stderr.on('data', onData);
@@ -476,8 +535,8 @@ function spawnMiner(cfg, bin) {
     emit({ type: 'error', text: 'could not start miner: ' + err.message });
   });
   child.on('exit', (code, signal) => {
-    state.miner = null;
-    if (!state.stopping) {
+    if (state.miner === child) state.miner = null;
+    if (!state.stopping && !child.pausedForBan) {
       const hint = missingLibHint(state.log);
       const tail = state.log.slice(-3).join('\n');
       const text = hint || 'miner exited (' + (signal || code) + ')' + (tail ? '\n' + tail : '');
@@ -488,6 +547,24 @@ function spawnMiner(cfg, bin) {
     }
   });
   return { bin, args };
+}
+
+// Stop the miner, tell the user, and start it again once the wait is over.
+function pauseForBan(cfg, bin, child) {
+  if (child.pausedForBan || state.stopping) return;
+  child.pausedForBan = true;
+  const until = new Date(Date.now() + state.banWaitMs);
+  const at = until.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  pushLog('[quickminer] ' + new Date().toISOString() + ' the pool banned this ip, pausing until ' + until.toISOString());
+  state.emit({
+    type: 'paused',
+    text: cfg.host + ' has banned this IP for now. Trying again at ' + at + ', or stop and pick another pool.',
+  });
+  state.banTimer = setTimeout(() => {
+    state.banTimer = null;
+    spawnMiner(cfg, bin);
+  }, state.banWaitMs);
+  killChild(child);
 }
 
 function spawnProxy(bin, args) {
@@ -527,10 +604,13 @@ function spawnProxy(bin, args) {
 }
 
 async function start(cfg, opts) {
-  if (state.miner || state.proxy) throw new Error('already mining, stop first');
+  if (isMining()) throw new Error('already mining, stop first');
   state.emit = opts.onEvent || (() => {});
   state.log = [];
   state.blocks = 0;
+  state.shares = { accepted: 0, rejected: 0 };
+  state.banWaitMs = opts.banWaitMs || BAN_WAIT_MS;
+  openLog(opts.baseDir, cfg);
   state.stopping = false;
   state.stopRequested = false;
   const status = (text) => state.emit({ type: 'status', text });
@@ -586,16 +666,19 @@ async function start(cfg, opts) {
 async function stop() {
   state.stopRequested = true;
   state.stopping = true;
+  clearTimeout(state.banTimer);
+  state.banTimer = null;
   await killChild(state.miner);
   state.miner = null;
   await killChild(state.proxy);
   state.proxy = null;
   state.stopping = false;
+  closeLog();
   state.emit({ type: 'stopped' });
 }
 
 function isMining() {
-  return !!(state.miner || state.proxy);
+  return !!(state.miner || state.proxy || state.banTimer);
 }
 
 module.exports = {
@@ -612,6 +695,8 @@ module.exports = {
   shareParsers: SHARE_PARSERS,
   missingLibHint,
   aptPackageFor,
+  isBanLine,
+  redact,
   INTENSITY,
   manifest,
 };

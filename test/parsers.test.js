@@ -1,7 +1,7 @@
 // Miner output parsing and command line building. Run with: node test/parsers.test.js
 
 const assert = require('assert');
-const { parsers, shareParsers, buildArgs, missingLibHint, aptPackageFor } = require('../src/minerman');
+const { parsers, shareParsers, buildArgs, missingLibHint, aptPackageFor, isBanLine, redact } = require('../src/minerman');
 
 let passed = 0;
 function ok(name, fn) {
@@ -78,6 +78,19 @@ ok('xmrig accepted share line', () => {
     { accepted: 12, rejected: 1 }
   );
   assert.strictEqual(shareParsers.randomx('[2026-08-24 06:00:00]  net      new job from pool'), null);
+});
+
+ok('xmrig rejected share line counts right away, and a ban is recognised', () => {
+  const line = '[2026-12-25 06:55:17.434]  cpu      rejected (1962/2147) diff 25000 "Your IP is banned" (93 ms)';
+  assert.deepStrictEqual(shareParsers.randomx(line), { accepted: 1962, rejected: 2147 });
+  assert.strictEqual(isBanLine(line), true);
+  assert.strictEqual(isBanLine('[2026-12-25 06:55:17]  cpu      rejected (5/1) diff 25000 "Low difficulty share" (93 ms)'), false);
+});
+
+ok('the node login never reaches the log', () => {
+  assert.strictEqual(redact('cannot connect to http://user:p%40ss@127.0.0.1:58812/ retrying'), 'cannot connect to http://***@127.0.0.1:58812/ retrying');
+  const plain = '[2026-12-25 06:55:14]  net      use pool mine.oreforge.org:3334  160.79.85.177';
+  assert.strictEqual(redact(plain), plain);
 });
 
 ok('veilminer accepted count from A/R', () => {

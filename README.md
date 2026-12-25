@@ -18,10 +18,21 @@ Solo prerequisites: your veild needs `miningaddress=<your address>` in veil.conf
 
 ## Run it
 
+You need Node 22.12 or newer, 24 is a good pick. The nodejs package in Ubuntu 22.04 and 24.04 is too old, so install it with [nvm](https://github.com/nvm-sh/nvm):
+
+```
+nvm install 24
+nvm use 24
+```
+
+Then:
+
 ```
 npm install
 npm start
 ```
+
+Each run is logged to `logs/miner.log` in the app's data folder (`~/Library/Application Support/veil-quickminer` on mac, `~/.config/veil-quickminer` on Linux, `%APPDATA%\veil-quickminer` on Windows), with the run before it in `miner.prev.log`. That is the file to look at when shares get rejected. If a pool bans your IP the app pauses for ten minutes and tries again.
 
 `npm test` checks address validation, miner output parsing and the solo building blocks. `npm run smoke` boots the app, exercises validation over IPC, saves a screenshot and exits; add `QUICKMINER_SMOKE_LIVE=1` to have it press start and mine for real until the first hashrate shows. `node test/live.js` runs the download, verify, launch, hashrate pipeline headless against a throwaway address. `node test/live-solo.js <rpcport> <address>` runs the whole solo stack against a local veild and waits for an accepted block.
 
@@ -31,7 +42,7 @@ npm start
 npm run dist
 ```
 
-Builds installers into `dist/` for the current platform: dmg and zip on mac (arm64 and x64), an nsis setup exe on Windows, AppImage and deb on Linux. `npm run icon` regenerates the icon set from `build/make-icon.py`. On a tag push the release workflow builds all three platforms and publishes them with a SHA256SUMS.txt.
+Builds installers into `dist/` for the current platform: dmg and zip on mac (arm64 and x64), an nsis setup exe on Windows, AppImage and deb on Linux. `npm run icon` regenerates the icon set from `build/rasterize-icon.js`. On a tag push the release workflow builds all three platforms and publishes them with a SHA256SUMS.txt.
 
 The installers are unsigned for now, so the operating system will complain the first time. The download is fine, verify it against SHA256SUMS.txt if you want to be sure. Signing certificates come later.
 

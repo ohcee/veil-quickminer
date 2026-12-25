@@ -388,6 +388,11 @@ function onMiningEvent(ev) {
     const r = formatRate(ev.hs);
     $('hashrate').textContent = r.v;
     $('rate-unit').textContent = r.u;
+  } else if (ev.type === 'paused') {
+    // still a live run, so the button stays on Stop
+    $('hashrate').textContent = '0';
+    $('rate-unit').textContent = 'H/s';
+    setStatus(ev.text, 'warn');
   } else if (ev.type === 'error') {
     setMiningUi(false);
     setStatus(ev.text, 'err');
