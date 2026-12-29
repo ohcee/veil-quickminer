@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-29",
   "note": "endpoints verified against mining.veil-info.org. addressTypes says which payout address kinds each pool accepts: yadaminers takes basecoin or stealth, pool-pay and OreForge basecoin only.",
   "pools": [
     {
@@ -44,6 +44,15 @@
       "host": "mine.oreforge.org",
       "port": 3334,
       "web": "https://veilrx.oreforge.org/",
+      "addressTypes": ["basecoin"],
+      "verified": true
+    },
+    {
+      "name": "OreForge",
+      "algo": "progpow",
+      "host": "mine.oreforge.org",
+      "port": 5557,
+      "web": "https://veil.oreforge.org/",
       "addressTypes": ["basecoin"],
       "verified": true
     }
