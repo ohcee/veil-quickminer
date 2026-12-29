@@ -51,7 +51,7 @@ ok('progpow flag follows the gpu vendor', () => {
   assert(buildArgs('progpow', { ...cfg, vendor: 'nvidia' }).includes('--cuda'));
   assert(buildArgs('progpow', { ...cfg, vendor: 'amd' }).includes('--opencl'));
   assert(buildArgs('progpow', { ...cfg, vendor: null }).includes('--cpu'));
-  assert(buildArgs('progpow', { ...cfg, vendor: 'nvidia' }).includes('stratum+tcp://bv1qtest@veil.yadaminers.pl:3335'));
+  assert(buildArgs('progpow', { ...cfg, vendor: 'nvidia' }).includes('stratum+tcp://bv1qtest:x@veil.yadaminers.pl:3335'));
 });
 
 ok('sha256d args differ per vendor build', () => {

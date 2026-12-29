@@ -150,7 +150,7 @@ function buildArgs(algo, cfg) {
   }
   if (algo === 'progpow') {
     const flag = cfg.vendor === 'nvidia' ? '--cuda' : cfg.vendor === 'amd' ? '--opencl' : '--cpu';
-    const args = [flag, '-P', 'stratum+tcp://' + cfg.address + '@' + cfg.host + ':' + cfg.port];
+    const args = [flag, '-P', 'stratum+tcp://' + cfg.address + ':x@' + cfg.host + ':' + cfg.port];
     if (cfg.vendor === 'nvidia') {
       if (devices) args.push('--cuda-devices', ...devices.map(String));
       const g = intensity && INTENSITY.progpow[intensity];
@@ -497,7 +497,9 @@ function spawnMiner(cfg, bin) {
   emit({ type: 'status', text: 'starting ' + path.basename(bin) + '...' });
 
   const env = { ...process.env };
-  if (cfg.algo === 'sha256d') env.LD_LIBRARY_PATH = path.dirname(bin) + ':' + (env.LD_LIBRARY_PATH || '');
+  // both find their bundled libraries through this. For veilminer it is nvrtc,
+  // which loads its builtins by bare name and cannot compile a kernel without them
+  if (cfg.algo === 'sha256d' || cfg.algo === 'progpow') env.LD_LIBRARY_PATH = path.dirname(bin) + ':' + (env.LD_LIBRARY_PATH || '');
   // so the device-picker indices line up with what nvidia-smi shows the user
   if (cfg.algo === 'progpow' || cfg.algo === 'sha256d') env.CUDA_DEVICE_ORDER = 'PCI_BUS_ID';
 
