@@ -28,6 +28,15 @@ header { padding: 22px 22px 10px; }
 h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.2px; }
 .tag { color: var(--muted); margin-top: 3px; }
 
+#update-note {
+  margin: 4px 16px 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--card);
+}
+#update-link { color: var(--accent); font-weight: 600; margin-left: 6px; }
+
 main { padding: 6px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
 
 .card {

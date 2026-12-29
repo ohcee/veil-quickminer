@@ -402,7 +402,18 @@ function onMiningEvent(ev) {
   }
 }
 
+async function showUpdateNote() {
+  const up = await window.qm.checkUpdate();
+  if (!up) return;
+  $('update-text').textContent = 'Version ' + up.version + ' is available.';
+  $('update-link').href = up.url;
+  $('update-note').classList.remove('hidden');
+}
+
 async function init() {
+  $('app-version').textContent = 'v' + (await window.qm.getVersion());
+  // not awaited, a slow network must not hold up the window
+  showUpdateNote().catch(() => {});
   $('address').addEventListener('input', onAddressInput);
   // typing a password by hand overrides whatever Find my node loaded
   $('rpc-pass').addEventListener('input', () => {

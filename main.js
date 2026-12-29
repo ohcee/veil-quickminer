@@ -6,6 +6,7 @@ const bech32 = require('./src/bech32');
 const hardware = require('./src/hardware');
 const veilconf = require('./src/veilconf');
 const minerman = require('./src/minerman');
+const updates = require('./src/updates');
 const pools = require('./src/pools.json');
 
 const SMOKE = !!process.env.QUICKMINER_SMOKE;
@@ -55,6 +56,13 @@ ipcMain.handle('get-miners', () => {
     out[algo] = { ...minerman.manifest.miners[algo], availability: minerman.availability(algo) };
   }
   return out;
+});
+ipcMain.handle('get-version', () => app.getVersion());
+ipcMain.handle('check-update', () => {
+  // QUICKMINER_FAKE_UPDATE previews the note without a newer release
+  const fake = process.env.QUICKMINER_FAKE_UPDATE;
+  if (SMOKE && !fake) return null;
+  return updates.check('ohcee/veil-quickminer', app.getVersion(), fake ? async () => fake : undefined);
 });
 const DEFAULT_RPC_PORT = { mainnet: 58812, testnet: 58813 };
 

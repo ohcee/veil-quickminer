@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('qm', {
   readVeilConf: () => ipcRenderer.invoke('read-veil-conf'),
   getPools: () => ipcRenderer.invoke('get-pools'),
   getMiners: () => ipcRenderer.invoke('get-miners'),
+  getVersion: () => ipcRenderer.invoke('get-version'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
   startMining: (cfg) => ipcRenderer.invoke('start-mining', cfg),
   stopMining: () => ipcRenderer.invoke('stop-mining'),
   onMiningEvent: (cb) => {

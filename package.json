@@ -10,7 +10,7 @@
   "homepage": "https://mining.veil-info.org",
   "scripts": {
     "start": "electron .",
-    "test": "node test/bech32.test.js && node test/parsers.test.js && node test/solo.test.js && node test/ban.test.js",
+    "test": "node test/bech32.test.js && node test/parsers.test.js && node test/solo.test.js && node test/ban.test.js && node test/updates.test.js",
     "smoke": "QUICKMINER_SMOKE=1 electron .",
     "icon": "electron build/rasterize-icon.js",
     "dist": "electron-builder",
